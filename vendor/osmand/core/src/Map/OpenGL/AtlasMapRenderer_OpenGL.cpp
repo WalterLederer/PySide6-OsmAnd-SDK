@@ -1,6 +1,7 @@
 ﻿#include "AtlasMapRenderer_OpenGL.h"
 
 #include <cassert>
+#include <QDebug>
 
 #include <glm/glm.hpp>
 #include <glm/gtc/type_ptr.hpp>
@@ -137,6 +138,17 @@ bool OsmAnd::AtlasMapRenderer_OpenGL::doRenderFrame(IMapRenderer_Metrics::Metric
     const auto transparentBackground =
         (currentDebugSettings->disableSkyStage && currentDebugSettings->disableMapLayersStage) ||
         qEnvironmentVariableIntValue("OSMAND_ATLAS_TRANSPARENT_BACKGROUND") > 0;
+    static bool transparencyDiagnosticLogged = false;
+    if (!transparencyDiagnosticLogged)
+    {
+        qWarning() << "[OsmAnd Atlas transparency]"
+                   << "disableSkyStage=" << currentDebugSettings->disableSkyStage
+                   << "disableMapLayersStage=" << currentDebugSettings->disableMapLayersStage
+                   << "transparentBackground=" << transparentBackground
+                   << "environmentOverride="
+                   << qEnvironmentVariableIntValue("OSMAND_ATLAS_TRANSPARENT_BACKGROUND");
+        transparencyDiagnosticLogged = true;
+    }
     glClearColor(
         currentState.backgroundColor.r,
         currentState.backgroundColor.g,
