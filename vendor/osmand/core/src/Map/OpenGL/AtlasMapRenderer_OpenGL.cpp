@@ -132,8 +132,16 @@ bool OsmAnd::AtlasMapRenderer_OpenGL::doRenderFrame(IMapRenderer_Metrics::Metric
     glViewport(x, y, w, h);
     GL_CHECK_RESULT;
 
-    // Set background color
-    glClearColor(currentState.backgroundColor.r, currentState.backgroundColor.g, currentState.backgroundColor.b, qEnvironmentVariableIntValue("OSMAND_ATLAS_TRANSPARENT_BACKGROUND") > 0 ? 0.0f : 1.0f);
+    // Keep the labels-only renderer background transparent. The explicit environment
+    // override remains available for diagnostics and standalone renderer tests.
+    const auto transparentBackground =
+        (currentDebugSettings->disableSkyStage && currentDebugSettings->disableMapLayersStage) ||
+        qEnvironmentVariableIntValue("OSMAND_ATLAS_TRANSPARENT_BACKGROUND") > 0;
+    glClearColor(
+        currentState.backgroundColor.r,
+        currentState.backgroundColor.g,
+        currentState.backgroundColor.b,
+        transparentBackground ? 0.0f : 1.0f);
     GL_CHECK_RESULT;
 
     // Clear buffers
