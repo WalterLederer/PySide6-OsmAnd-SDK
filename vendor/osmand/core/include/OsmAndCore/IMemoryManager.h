@@ -23,7 +23,7 @@ namespace OsmAnd
         virtual void free(void* ptr, const char* tag) = 0;
     };
 
-    IMemoryManager* getMemoryManager();
+    OSMAND_CORE_API IMemoryManager* OSMAND_CORE_CALL getMemoryManager();
 }
 
 #endif // !defined(_OSMAND_CORE_I_MEMORY_MANAGER_H_)
