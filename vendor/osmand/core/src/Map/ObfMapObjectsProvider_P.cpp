@@ -1,3 +1,5 @@
+#include <atomic>
+#include <cstdio>
 #include "ObfMapObjectsProvider_P.h"
 #include "ObfMapObjectsProvider.h"
 
@@ -171,6 +173,14 @@ bool OsmAnd::ObfMapObjectsProvider_P::obtainTiledObfMapObjects(
 
     // Get bounding box that covers this tile
     const auto zoom = request.zoom;
+    // LumaScope: select OBF map objects using detailedZoom without changing tileBBox31.
+    const auto detailedZoom = request.detailedZoom != InvalidZoomLevel ? request.detailedZoom : request.zoom;
+    // LumaScope: log the zoom pair used for OBF map-object selection.
+    static std::atomic<int> lastLoggedZoomPair{-1};
+    const auto diagnosticZoomPair = static_cast<int>(request.zoom) * 64 + static_cast<int>(detailedZoom);
+    const auto previousLoggedZoomPair = lastLoggedZoomPair.exchange(diagnosticZoomPair);
+    if (previousLoggedZoomPair != diagnosticZoomPair)
+        std::fprintf(stderr, "[Atlas][obf-detail-zoom] request_zoom=%d detailed_zoom=%d\n", static_cast<int>(request.zoom), static_cast<int>(detailedZoom));
     const auto tileBBox31 = Utilities::tileBoundingBox31(request.tileId, zoom);
 
     // Obtain only the OBF data categories required by the current provider mode.
@@ -185,8 +195,8 @@ bool OsmAnd::ObfMapObjectsProvider_P::obtainTiledObfMapObjects(
     const Stopwatch obtainObfInterfaceStopwatch(metric != nullptr);
     const auto& dataInterface = owner->obfsCollection->obtainDataInterface(
         &tileBBox31,
-        request.zoom,
-        request.zoom,
+        detailedZoom,
+        detailedZoom,
         requiredDataTypes);
     if (metric)
         metric->elapsedTimeForObtainingObfInterface += obtainObfInterfaceStopwatch.elapsed();
@@ -415,7 +425,7 @@ bool OsmAnd::ObfMapObjectsProvider_P::obtainTiledObfMapObjects(
             &loadedBinaryMapObjects,
             &tileSurfaceType,
             owner->environment,
-            request.zoom,
+            detailedZoom,
             &tileBBox31,
             binaryMapObjectsFilteringFunctor,
             _binaryMapObjectsDataBlocksCache.get(),
@@ -466,7 +476,7 @@ bool OsmAnd::ObfMapObjectsProvider_P::obtainTiledObfMapObjects(
             &loadedRoads,
             &tileSurfaceType,
             owner->environment,
-            request.zoom,
+            detailedZoom,
             &tileBBox31,
             binaryMapObjectsFilteringFunctor,
             _binaryMapObjectsDataBlocksCache.get(),
@@ -813,6 +823,15 @@ bool OsmAnd::ObfMapObjectsProvider_P::obtainTiledObfMapObjects(
             // Add first object from most recent map
             allMapObjects.push_back(duplicates.first());
         }
+    }
+
+// LumaScope: report the actual objects surviving OBF loading and filtering.
+    static std::atomic<int> lastLoggedObjectZoomPair{-1};
+    const auto objectDiagnosticZoomPair = static_cast<int>(request.zoom) * 64 + static_cast<int>(request.detailedZoom != InvalidZoomLevel ? request.detailedZoom : request.zoom);
+    const auto previousObjectDiagnosticZoomPair = lastLoggedObjectZoomPair.exchange(objectDiagnosticZoomPair);
+    if (previousObjectDiagnosticZoomPair != objectDiagnosticZoomPair)
+    {
+        std::fprintf(stderr, "[Atlas][obf-object-counts] request_zoom=%d detailed_zoom=%d tile=%d/%d loaded_binary=%d referenced_binary=%d loaded_roads=%d referenced_roads=%d final_objects=%d\n", static_cast<int>(request.zoom), static_cast<int>(request.detailedZoom != InvalidZoomLevel ? request.detailedZoom : request.zoom), request.tileId.x, request.tileId.y, static_cast<int>(loadedBinaryMapObjects.size()), static_cast<int>(referencedBinaryMapObjects.size()), static_cast<int>(loadedRoads.size()), static_cast<int>(referencedRoads.size()), static_cast<int>(allMapObjects.size()));
     }
 
     // Create tile

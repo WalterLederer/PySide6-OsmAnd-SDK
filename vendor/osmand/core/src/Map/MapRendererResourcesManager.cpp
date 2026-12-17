@@ -3600,8 +3600,10 @@ void OsmAnd::MapRendererResourcesManager::dumpResourcesInfo() const
         QLatin1String("UpdatingCancelledWhileBeingProcessed"));
     resourceStateMap.insert(MapRendererResourceState::JustBeforeDeath, QLatin1String("JustBeforeDeath"));
 
+    // LumaScope: report only resources blocking renderer idle.
+    int blockingResourceCount = 0;
     QString dump;
-    dump += QLatin1String("Resources:\n");
+    dump += QLatin1String("Resources blocking renderer idle:\n");
     dump += QLatin1String("--------------------------------------------------------------------------------\n");
 
     dump += QLatin1String("[Tiled] Elevation data:\n");
@@ -3611,14 +3613,23 @@ void OsmAnd::MapRendererResourcesManager::dumpResourcesInfo() const
         if (!resources)
             continue;
         resources->obtainEntries(nullptr,
-            [&dump, resourceStateMap]
+            [&dump, &blockingResourceCount, resourceStateMap]
             (const std::shared_ptr<MapRendererBaseTiledResource>& entry, bool& cancel) -> bool
             {
-                dump += QString(QLatin1String("\t %1x%2@%3 state '%4'\n")).
-                    arg(entry->tileId.x).
-                    arg(entry->tileId.y).
-                    arg(static_cast<int>(entry->zoom)).
-                    arg(resourceStateMap[entry->getState()]);
+                const auto resourceState = entry->getState();
+                if (resourceState != MapRendererResourceState::Uploaded
+                    && resourceState != MapRendererResourceState::Unavailable)
+                {
+                    ++blockingResourceCount;
+                    if (blockingResourceCount <= 64)
+                    {
+                        dump += QString(QLatin1String("\t BLOCKER tile=%1x%2@%3 state '%4'\n")).
+                            arg(entry->tileId.x).
+                            arg(entry->tileId.y).
+                            arg(static_cast<int>(entry->zoom)).
+                            arg(resourceStateMap[resourceState]);
+                    }
+                }
 
                 return false;
             });
@@ -3632,14 +3643,23 @@ void OsmAnd::MapRendererResourcesManager::dumpResourcesInfo() const
         if (!resources)
             continue;
         resources->obtainEntries(nullptr,
-            [&dump, resourceStateMap]
+            [&dump, &blockingResourceCount, resourceStateMap]
             (const std::shared_ptr<MapRendererBaseTiledResource>& entry, bool& cancel) -> bool
             {
-                dump += QString(QLatin1String("\t %1x%2@%3 state '%4'\n")).
-                    arg(entry->tileId.x).
-                    arg(entry->tileId.y).
-                    arg(static_cast<int>(entry->zoom)).
-                    arg(resourceStateMap[entry->getState()]);
+                const auto resourceState = entry->getState();
+                if (resourceState != MapRendererResourceState::Uploaded
+                    && resourceState != MapRendererResourceState::Unavailable)
+                {
+                    ++blockingResourceCount;
+                    if (blockingResourceCount <= 64)
+                    {
+                        dump += QString(QLatin1String("\t BLOCKER tile=%1x%2@%3 state '%4'\n")).
+                            arg(entry->tileId.x).
+                            arg(entry->tileId.y).
+                            arg(static_cast<int>(entry->zoom)).
+                            arg(resourceStateMap[resourceState]);
+                    }
+                }
 
                 return false;
             });
@@ -3653,21 +3673,57 @@ void OsmAnd::MapRendererResourcesManager::dumpResourcesInfo() const
         if (!resources)
             continue;
         resources->obtainEntries(nullptr,
-            [&dump, resourceStateMap]
+            [&dump, &blockingResourceCount, resourceStateMap]
             (const std::shared_ptr<MapRendererBaseTiledResource>& entry, bool& cancel) -> bool
             {
-                dump += QString(QLatin1String("\t %1x%2@%3 state '%4'\n")).
-                    arg(entry->tileId.x).
-                    arg(entry->tileId.y).
-                    arg(static_cast<int>(entry->zoom)).
-                    arg(resourceStateMap[entry->getState()]);
+                const auto resourceState = entry->getState();
+                if (resourceState != MapRendererResourceState::Uploaded
+                    && resourceState != MapRendererResourceState::Unavailable)
+                {
+                    ++blockingResourceCount;
+                    if (blockingResourceCount <= 64)
+                    {
+                        dump += QString(QLatin1String("\t BLOCKER tile=%1x%2@%3 state '%4'\n")).
+                            arg(entry->tileId.x).
+                            arg(entry->tileId.y).
+                            arg(static_cast<int>(entry->zoom)).
+                            arg(resourceStateMap[resourceState]);
+                    }
+                }
 
                 return false;
             });
         dump += QLatin1String("\t----------------------------------------------------------------------------\n");
     }
 
-    LogPrintf(LogSeverityLevel::Debug, qPrintable(dump));
+    // Also report keyed and other non-tiled resources; the original dump only enumerates tiled collections.
+    for (const auto& resourcesCollections : constOf(_storageByType))
+    {
+        for (const auto& resourcesCollection : constOf(resourcesCollections))
+        {
+            if (!resourcesCollection)
+                continue;
+            resourcesCollection->obtainResources(nullptr,
+                [&dump, &blockingResourceCount, resourceStateMap](const std::shared_ptr<MapRendererBaseResource>& entry, bool& cancel) -> bool
+                {
+                    if (std::dynamic_pointer_cast<MapRendererBaseTiledResource>(entry))
+                        return false;
+                    const auto resourceState = entry->getState();
+                    if (resourceState != MapRendererResourceState::Uploaded
+                        && resourceState != MapRendererResourceState::Unavailable)
+                    {
+                        ++blockingResourceCount;
+                        if (blockingResourceCount <= 64)
+                            dump += QString(QLatin1String("\t BLOCKER non-tiled type=%1 resource=0x%2 state '%3'\n")).arg(static_cast<int>(entry->type)).arg(static_cast<qulonglong>(reinterpret_cast<quintptr>(entry.get())), 0, 16).arg(resourceStateMap[resourceState]);
+                    }
+                    return false;
+                });
+        }
+    }
+    if (blockingResourceCount > 0)
+        LogPrintf(LogSeverityLevel::Warning, "LumaScope renderer-idle blockers: %d (showing at most 64)\n%s", blockingResourceCount, qPrintable(dump));
+    else
+        LogPrintf(LogSeverityLevel::Warning, "LumaScope renderer-idle check found no blocking resource in the diagnostic snapshot");
 }
 
 float OsmAnd::MapRendererResourcesManager::getBasicThreadsCPULoad()
