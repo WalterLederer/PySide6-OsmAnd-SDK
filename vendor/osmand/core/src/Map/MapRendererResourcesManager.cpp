@@ -3511,15 +3511,18 @@ void OsmAnd::MapRendererResourcesManager::dumpCollectionSnapshotDiagnostics() co
 
             ++invalidatedCollections;
             LogPrintf(LogSeverityLevel::Warning,
-                "LumaScope snapshot-lock diagnostic: type=%d provider=%p collection=%p consecutiveReadLockFailures=%d",
+                "LumaScope snapshot-update diagnostic: type=%d provider=%p collection=%p calls=%d updated=%d noOp=%d lockFailures=%d",
                 static_cast<int>(collection->type), it.key().get(), collection.get(),
+                collection->getSnapshotUpdateCallCount(),
+                collection->getSnapshotUpdateSuccessCount(),
+                collection->getSnapshotUpdateNoopCount(),
                 collection->getSnapshotLockFailureCount());
         }
     }
 
     if (invalidatedCollections == 0)
         LogPrintf(LogSeverityLevel::Warning,
-            "LumaScope snapshot-lock diagnostic: no invalidated collections found");
+            "LumaScope snapshot-update diagnostic: no invalidated collections found");
 }
 
 std::shared_ptr<const OsmAnd::IMapRendererResourcesCollection> OsmAnd::MapRendererResourcesManager::getCollectionSnapshot(
