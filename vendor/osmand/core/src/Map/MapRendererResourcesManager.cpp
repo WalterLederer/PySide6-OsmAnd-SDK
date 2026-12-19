@@ -3494,6 +3494,34 @@ bool OsmAnd::MapRendererResourcesManager::collectionsSnapshotsInvalidated() cons
     return atLeastOneInvalidated;
 }
 
+void OsmAnd::MapRendererResourcesManager::dumpCollectionSnapshotDiagnostics() const
+{
+    QConditionalReadLocker scopedLocker(&_resourcesStoragesLock, !renderer->isInRenderThread());
+
+    int invalidatedCollections = 0;
+    for (int typeIndex = 0; typeIndex < static_cast<int>(_bindings.size()); ++typeIndex)
+    {
+        const auto& binding = _bindings[typeIndex];
+        for (auto it = binding.providersToCollections.constBegin();
+             it != binding.providersToCollections.constEnd(); ++it)
+        {
+            const auto& collection = it.value();
+            if (!collection || !collection->collectionSnapshotInvalidated())
+                continue;
+
+            ++invalidatedCollections;
+            LogPrintf(LogSeverityLevel::Warning,
+                "LumaScope snapshot-lock diagnostic: type=%d provider=%p collection=%p consecutiveReadLockFailures=%d",
+                static_cast<int>(collection->type), it.key().get(), collection.get(),
+                collection->getSnapshotLockFailureCount());
+        }
+    }
+
+    if (invalidatedCollections == 0)
+        LogPrintf(LogSeverityLevel::Warning,
+            "LumaScope snapshot-lock diagnostic: no invalidated collections found");
+}
+
 std::shared_ptr<const OsmAnd::IMapRendererResourcesCollection> OsmAnd::MapRendererResourcesManager::getCollectionSnapshot(
     const MapRendererResourceType type,
     const std::shared_ptr<IMapDataProvider>& ofProvider) const

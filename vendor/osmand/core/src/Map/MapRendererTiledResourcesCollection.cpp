@@ -145,7 +145,10 @@ bool OsmAnd::MapRendererTiledResourcesCollection::updateCollectionSnapshot() con
     Storage storageCopy;
     {
         if (!_collectionLock.tryLockForRead())
+        {
+            recordSnapshotLockFailure();
             return false;
+        }
 
         for (int zoomLevel = MinZoomLevel; zoomLevel <= MaxZoomLevel; zoomLevel++)
         {
@@ -158,6 +161,7 @@ bool OsmAnd::MapRendererTiledResourcesCollection::updateCollectionSnapshot() con
         _collectionLock.unlock();
     }
     _collectionSnapshotInvalidatesCount.fetchAndAddOrdered(-invalidatesDiscarded);
+    resetSnapshotLockFailures();
 
     // Copy from temp storage to snapshot
     {

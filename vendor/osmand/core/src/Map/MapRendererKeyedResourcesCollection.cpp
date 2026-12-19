@@ -110,13 +110,17 @@ bool OsmAnd::MapRendererKeyedResourcesCollection::updateCollectionSnapshot() con
     Storage storageCopy;
     {
         if (!_collectionLock.tryLockForRead())
+        {
+            recordSnapshotLockFailure();
             return false;
+        }
 
         storageCopy = detachedOf(_storage);
         
         _collectionLock.unlock();
     }
     _collectionSnapshotInvalidatesCount.fetchAndAddOrdered(-invalidatesDiscarded);
+    resetSnapshotLockFailures();
 
     // Copy from temp storage to snapshot
     {

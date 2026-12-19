@@ -929,7 +929,10 @@ QString OsmAnd::MapRenderer::getNotIdleReason() const
     if (_resources->_resourcesRequestTasksCounter.loadAcquire() > 0)
         notIdleReasons += QLatin1String("(_resources->_resourcesRequestTasksCounter.loadAcquire() > 0)");
     if (_resources->collectionsSnapshotsInvalidated())
+    {
         notIdleReasons += QLatin1String("_resources->collectionsSnapshotsInvalidated()");
+        _resources->dumpCollectionSnapshotDiagnostics();
+    }
     if (_frameInvalidatesCounter.loadAcquire() > 0)
         notIdleReasons += QLatin1String("(_frameInvalidatesCounter.loadAcquire() > 0)");
     if (!_resources->eachResourceIsUploadedOrUnavailable())

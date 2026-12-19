@@ -22,6 +22,9 @@ namespace OsmAnd
 
     private:
     protected:
+        mutable QAtomicInt _snapshotLockFailures;
+        void recordSnapshotLockFailure() const;
+        void resetSnapshotLockFailures() const;
         MapRendererBaseResourcesCollection(const MapRendererResourceType type);
     public:
         virtual ~MapRendererBaseResourcesCollection();
@@ -29,6 +32,7 @@ namespace OsmAnd
         const MapRendererResourceType type;
 
         virtual MapRendererResourceType getType() const;
+        int getSnapshotLockFailureCount() const;
 
         virtual void removeResources(const ResourceFilterCallback filter) = 0;
 

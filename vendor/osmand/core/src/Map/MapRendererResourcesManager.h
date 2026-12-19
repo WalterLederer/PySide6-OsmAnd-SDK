@@ -310,6 +310,7 @@ namespace OsmAnd
 
         // Resources management:
         bool collectionsSnapshotsInvalidated() const;
+        void dumpCollectionSnapshotDiagnostics() const;
         std::shared_ptr<const IMapRendererResourcesCollection> getCollectionSnapshot(
             const MapRendererResourceType type,
             const std::shared_ptr<IMapDataProvider>& ofProvider) const;
