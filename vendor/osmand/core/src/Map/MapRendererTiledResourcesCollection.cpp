@@ -137,9 +137,13 @@ void OsmAnd::MapRendererTiledResourcesCollection::onCollectionModified() const
 
 bool OsmAnd::MapRendererTiledResourcesCollection::updateCollectionSnapshot() const
 {
+    recordSnapshotUpdateCall();
     const auto invalidatesDiscarded = _collectionSnapshotInvalidatesCount.fetchAndAddOrdered(0);
     if (invalidatesDiscarded == 0)
+    {
+        recordSnapshotUpdateNoop();
         return true;
+    }
 
     // Copy from original storage to temp storage
     Storage storageCopy;
@@ -170,6 +174,7 @@ bool OsmAnd::MapRendererTiledResourcesCollection::updateCollectionSnapshot() con
         _snapshot->_storage = qMove(storageCopy);
     }
 
+    recordSnapshotUpdateSuccess();
     return true;
 }
 
