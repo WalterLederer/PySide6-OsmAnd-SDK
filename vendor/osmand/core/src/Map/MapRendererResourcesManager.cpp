@@ -3494,6 +3494,37 @@ bool OsmAnd::MapRendererResourcesManager::collectionsSnapshotsInvalidated() cons
     return atLeastOneInvalidated;
 }
 
+QString OsmAnd::MapRendererResourcesManager::getCollectionSnapshotDiagnostics() const
+{
+    QConditionalReadLocker scopedLocker(&_resourcesStoragesLock, !renderer->isInRenderThread());
+
+    QStringList diagnostics;
+    for (int typeIndex = 0; typeIndex < static_cast<int>(_bindings.size()); ++typeIndex)
+    {
+        const auto& binding = _bindings[typeIndex];
+        for (auto it = binding.providersToCollections.constBegin();
+             it != binding.providersToCollections.constEnd(); ++it)
+        {
+            const auto& collection = it.value();
+            if (!collection)
+                continue;
+
+            diagnostics.append(
+                QStringLiteral("type=%1 provider=%2 collection=%3 invalidated=%4 calls=%5 updated=%6 noOp=%7 lockFailures=%8")
+                    .arg(static_cast<int>(collection->type))
+                    .arg(reinterpret_cast<quintptr>(it.key().get()), 0, 16)
+                    .arg(reinterpret_cast<quintptr>(collection.get()), 0, 16)
+                    .arg(collection->collectionSnapshotInvalidated() ? 1 : 0)
+                    .arg(collection->getSnapshotUpdateCallCount())
+                    .arg(collection->getSnapshotUpdateSuccessCount())
+                    .arg(collection->getSnapshotUpdateNoopCount())
+                    .arg(collection->getSnapshotLockFailureCount()));
+        }
+    }
+
+    return diagnostics.join(QLatin1String("; "));
+}
+
 void OsmAnd::MapRendererResourcesManager::dumpCollectionSnapshotDiagnostics() const
 {
     QConditionalReadLocker scopedLocker(&_resourcesStoragesLock, !renderer->isInRenderThread());
