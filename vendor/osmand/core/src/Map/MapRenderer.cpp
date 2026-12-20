@@ -947,6 +947,11 @@ QString OsmAnd::MapRenderer::getNotIdleReason() const
     return notIdleReasons.join(QLatin1String("; "));
 }
 
+QString OsmAnd::MapRenderer::getCollectionSnapshotDiagnostics() const
+{
+    return _resources->getCollectionSnapshotDiagnostics();
+}
+
 bool OsmAnd::MapRenderer::isGpuWorkerPaused() const
 {
     return _gpuWorkerIsSuspended;
