@@ -364,7 +364,7 @@ namespace OsmAnd
 
         virtual bool isIdle() const Q_DECL_OVERRIDE;
         virtual QString getNotIdleReason() const Q_DECL_OVERRIDE;
-        QString getCollectionSnapshotDiagnostics() const;
+        QString getCollectionSnapshotDiagnostics() const Q_DECL_OVERRIDE;
 
         virtual bool isGpuWorkerPaused() const Q_DECL_OVERRIDE;
         virtual bool suspendGpuWorker() Q_DECL_OVERRIDE;
