@@ -8,6 +8,11 @@ OsmAnd::IMapRenderer::~IMapRenderer()
 {
 }
 
+QString OsmAnd::IMapRenderer::getCollectionSnapshotDiagnostics() const
+{
+    return QString();
+}
+
 #if defined(OSMAND_OPENGL_RENDERERS_SUPPORTED)
 #   include "OpenGL/AtlasMapRenderer_OpenGL.h"
 #   if defined(OSMAND_OPENGL2PLUS_RENDERER_SUPPORTED)
